@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mouse Gamer Virtual PRO v3.2</title>
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --neon-blue: #00f2ff;
+            --neon-purple: #bc13fe;
+            --neon-pink: #ff0055;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --active-glow: rgba(0, 242, 255, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            outline: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: white;
+            font-family: 'Outfit', 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);
+            z-index: 10;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 200px;
+            overflow: hidden;
+        }
+
+        .header.collapsed {
+            max-height: 40px;
+            padding: 5px;
+            opacity: 0.6;
+        }
+
+        .header.collapsed h1 {
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        .header.collapsed #ip-display, 
+        .header.collapsed .status-container {
+            display: none;
+        }
+
+        .status-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #444;
+        }
+
+        .status-dot.connected {
+            background: var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .status-text {
+            font-size: 0.7rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            width: 90%;
+            max-width: 400px;
+            background: var(--glass);
+            border-radius: 15px;
+            padding: 5px;
+            margin-bottom: 10px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .tab.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--neon-blue);
+            box-shadow: inset 0 0 10px rgba(0, 242, 255, 0.1);
+        }
+
+        /* View Container */
+        .views {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+            padding: 0 20px 20px 20px;
+        }
+
+        .view {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .view.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Keyboard Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            grid-auto-flow: column;
+            gap: 20px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .btn {
+            aspect-ratio: 1;
+            background: var(--glass);
+            border: 2px solid var(--glass-border);
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        }
+
+        .btn:active {
+            transform: scale(0.92);
+            background: var(--active-glow);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.4);
+        }
+
+        .btn span {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--neon-blue);
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        .btn label {
+            margin-top: 8px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #888;
+            letter-spacing: 1.5px;
+            font-weight: 700;
+        }
+
+        .btn.primary { border-color: rgba(188, 19, 254, 0.4); }
+        .btn.primary span { color: var(--neon-purple); text-shadow: 0 0 15px rgba(188, 19, 254, 0.4); }
+
+        /* Touchpad */
+        .touchpad-container {
+            width: 100%;
+            height: 350px;
+            background: var(--glass);
+            border: 2px solid var(--glass-border);
+            border-radius: 30px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .touchpad-area {
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        .touchpad-label {
+            position: absolute;
+            color: #333;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            pointer-events: none;
+            font-weight: 900;
+        }
+
+        .mouse-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .m-btn {
+            padding: 25px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            text-align: center;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #888;
+            transition: all 0.2s;
+        }
+
+        .m-btn:active {
+            background: var(--active-glow);
+            color: var(--neon-blue);
+            border-color: var(--neon-blue);
+            transform: scale(0.95);
+        }
+
+        /* Config */
+        .config-overlay {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 20px;
+            background: rgba(10, 10, 12, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--glass-border);
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+            z-index: 100;
+        }
+
+        .config-overlay.open {
+            transform: translateY(0);
+        }
+
+        input {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .connect-btn {
+            background: linear-gradient(45deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: 900;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 20px rgba(0, 242, 255, 0.3);
+        }
+
+        /* Action Hub Bubble */
+        .action-hub {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .hub-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 15px;
+            transform: scale(0);
+            transform-origin: bottom;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .hub-options.open {
+            transform: scale(1);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .hub-btn {
+            width: 50px;
+            height: 50px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #888;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            transition: all 0.3s;
+        }
+
+        .hub-btn:active {
+            transform: scale(0.9);
+            background: var(--active-glow);
+        }
+
+        .hub-trigger {
+            width: 65px;
+            height: 65px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(0, 242, 255, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .hub-trigger.active {
+            transform: rotate(45deg);
+            background: var(--neon-pink);
+            box-shadow: 0 0 25px rgba(255, 0, 85, 0.4);
+        }
+
+        /* Mouse Shape CSS */
+        .mouse-icon {
+            width: 24px;
+            height: 38px;
+            border: 2px solid white;
+            border-radius: 12px;
+            position: relative;
+        }
+        .mouse-icon::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 8px;
+            background: white;
+            border-radius: 2px;
+            animation: scrollWheel 1.5s infinite;
+        }
+        @keyframes scrollWheel {
+            0% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, 4px); }
+        }
+
+        .hub-trigger.active .mouse-icon {
+            display: none;
+        }
+        .hub-trigger.active::before {
+            content: '+';
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 300;
+        }
+
+        #voiceToggle.active { color: var(--neon-pink); border-color: var(--neon-pink); box-shadow: 0 0 15px rgba(255, 0, 85, 0.3); }
+        #lockToggle.unlocked { color: var(--neon-purple); border-color: var(--neon-purple); box-shadow: 0 0 15px rgba(188, 19, 254, 0.3); }
+
+        .btn.editing {
+            border-style: dashed;
+            border-color: var(--neon-purple);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <div class="header">
+        <h1>Mouse Gamer PRO v3.3</h1>
+        <div id="ip-display" style="font-size: 0.8rem; color: var(--neon-blue); margin-top: 5px; font-weight: bold; letter-spacing: 1px;">
+            ESPERANDO IP...
+        </div>
+        <div class="status-container">
+            <div id="statusDot" class="status-dot"></div>
+            <div id="statusText" class="status-text">DESCONECTADO</div>
+        </div>
+        <div id="debug-url" style="font-size: 0.6rem; color: #444; margin-top: 5px;"></div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="showView('keys')">TECLADO</div>
+        <div class="tab" onclick="showView('mouse')">MOUSE</div>
+    </div>
+
+    <div class="views">
+        <!-- View: Keys -->
+        <div id="view-keys" class="view active">
+            <div id="keys-grid" class="grid">
+                <!-- Se genera dinámicamente -->
+            </div>
+        </div>
+
+        <!-- View: Mouse -->
+        <div id="view-mouse" class="view">
+            <div class="touchpad-container">
+                <div class="touchpad-label">TOUCHPAD</div>
+                <div id="touchpad" class="touchpad-area"></div>
+            </div>
+            <div class="mouse-buttons">
+                <div class="m-btn" ontouchstart="sendMouseClick('left')">LEFT</div>
+                <div class="m-btn" ontouchstart="sendMouseClick('right')">RIGHT</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="keyPicker" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">ASIGNAR TECLA</div>
+                <div onclick="closePicker()" style="color: #666; font-weight: bold;">CERRAR</div>
+            </div>
+            <div id="keyOptions" class="key-list">
+                <!-- Opciones de teclas se generan aquí -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel de Configuración -->
+    <div id="settingsPanel" class="config-overlay">
+        <h2 style="text-align: center; margin-bottom: 20px; font-size: 1.2rem; color: var(--neon-blue);">CONFIGURACIÓN</h2>
+        <label style="display: block; font-size: 0.7rem; color: #666; margin-bottom: 5px; text-align: center;">IP DEL SERVIDOR PC:</label>
+        <input type="text" id="ipInput" placeholder="Ej: 192.168.1.10:8080" required>
+        <button class="connect-btn" onclick="connect(); toggleSettings();">RECONECTAR LINK</button>
+        <div style="margin-top: 20px; text-align: center; font-size: 0.7rem; color: #444;">
+            Mouse Gamer PRO v3.3 - Antigraviti
+        </div>
+    </div>
+
+    <div class="action-hub" id="actionHub">
+        <div class="hub-options" id="hubOptions">
+            <div class="hub-btn" onclick="location.reload()" title="Refrescar">🔄</div>
+            <div class="hub-btn" id="lockToggle" onclick="toggleLock()" title="Bloquear/Editar">🔒</div>
+            <div class="hub-btn" id="voiceToggle" onclick="toggleVoice()" title="Voz">👂</div>
+            <div class="hub-btn" onclick="toggleSettings()" title="Configuración">⚙️</div>
+        </div>
+        <div class="hub-trigger" id="hubTrigger" onclick="toggleHub(event)">
+            <div class="mouse-icon"></div>
+        </div>
+    </div>
+    
+    <!-- Botón de Diagnóstico -->
+    <div id="diag-btn" style="position: fixed; top: 10px; right: 10px; z-index: 100; background: red; color: white; padding: 5px; font-size: 0.6rem; border-radius: 5px;" onclick="runDiagnostics()">DIAGNÓSTICO</div>
+
+    <script>
+
+        let socket;
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const ipInput = document.getElementById('ipInput');
+        const touchpad = document.getElementById('touchpad');
+        const voiceToggle = document.getElementById('voiceToggle');
+        const lockToggle = document.getElementById('lockToggle');
+        const ipDisplay = document.getElementById('ip-display');
+        const keysGrid = document.getElementById('keys-grid');
+
+        let voiceEnabled = localStorage.getItem('voice-enabled') !== 'false';
+        if (voiceEnabled) voiceToggle.classList.add('active');
+
+        let isLocked = true;
+        let activeKeyIndex = null;
+
+        // Mapeo inicial de teclas
+        let keyMapping = JSON.parse(localStorage.getItem('mouse-gamer-keys')) || [
+            { label: 'W', type: 'key', value: 'W' },
+            { label: 'A', type: 'key', value: 'A' },
+            { label: 'S', type: 'key', value: 'S' },
+            { label: 'D', type: 'key', value: 'D' },
+            { label: 'SPC', type: 'vkey', value: 32 },
+            { label: 'TAB', type: 'vkey', value: 9 },
+            { label: 'SHF', type: 'vkey', value: 16 },
+            { label: 'ESC', type: 'vkey', value: 27 }
+        ];
+
+        // Definición de teclas disponibles para el selector
+        const availableKeys = [
+            // Movimiento & Combate
+            { l: 'W', t: 'key', v: 'W' }, { l: 'A', t: 'key', v: 'A' }, { l: 'S', t: 'key', v: 'S' },
+            { l: 'D', t: 'key', v: 'D' }, { l: 'Q', t: 'key', v: 'Q' }, { l: 'E', t: 'key', v: 'E' },
+            { l: 'R', t: 'key', v: 'R' }, { l: 'F', t: 'key', v: 'F' }, { l: 'G', t: 'key', v: 'G' },
+            { l: 'C', t: 'key', v: 'C' }, { l: 'X', t: 'key', v: 'X' }, { l: 'Z', t: 'key', v: 'Z' },
+            // Números / Habilidades
+            { l: '1', t: 'key', v: '1' }, { l: '2', t: 'key', v: '2' }, { l: '3', t: 'key', v: '3' },
+            { l: '4', t: 'key', v: '4' }, { l: '5', t: 'key', v: '5' }, { l: '6', t: 'key', v: '6' },
+            // Sistema / Especiales
+            { l: 'TAB', t: 'vkey', v: 9 }, { l: 'SHF', t: 'vkey', v: 16 }, { l: 'CTR', t: 'vkey', v: 17 },
+            { l: 'ALT', t: 'vkey', v: 18 }, { l: 'SPC', t: 'vkey', v: 32 }, { l: 'ENT', t: 'vkey', v: 13 },
+            { l: 'ESC', t: 'vkey', v: 27 }, { l: 'BKS', t: 'vkey', v: 8 }, { l: 'DEL', t: 'vkey', v: 46 },
+            { l: 'M', t: 'key', v: 'M' }, { l: 'I', t: 'key', v: 'I' }, { l: 'P', t: 'key', v: 'P' },
+            // Funciones
+            { l: 'F1', t: 'vkey', v: 112 }, { l: 'F2', t: 'vkey', v: 113 }, { l: 'F3', t: 'vkey', v: 114 }, { l: 'F4', t: 'vkey', v: 115 },
+            // Flechas
+            { l: 'UP', t: 'vkey', v: 38 }, { l: 'DWN', t: 'vkey', v: 40 }, { l: 'LFT', t: 'vkey', v: 37 }, { l: 'RGT', t: 'vkey', v: 39 }
+        ];
+
+        function renderGrid() {
+            keysGrid.innerHTML = '';
+            keyMapping.forEach((key, index) => {
+                const btn = document.createElement('div');
+                btn.className = `btn ${!isLocked ? 'editing' : ''}`;
+                btn.innerHTML = `<span>${key.label}</span><label>Tecla ${index + 1}</label>`;
+                btn.ontouchstart = () => handleKeyAction(index);
+                keysGrid.appendChild(btn);
+            });
+        }
+
+        function handleKeyAction(index) {
+            if (isLocked) {
+                const key = keyMapping[index];
+                if (socket && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: key.type, value: key.value }));
+                    vibrate(40);
+                    if (voiceEnabled) speak(key.label);
+                }
+            } else {
+                openPicker(index);
+            }
+        }
+
+        function toggleLock() {
+            isLocked = !isLocked;
+            lockToggle.innerText = isLocked ? '🔒' : '🔓';
+            lockToggle.classList.toggle('unlocked', !isLocked);
+            vibrate(50);
+            renderGrid();
+            if (!isLocked) speak('Personalización activada');
+            else speak('Teclas aseguradas');
+        }
+
+        function openPicker(index) {
+            activeKeyIndex = index;
+            const container = document.getElementById('keyOptions');
+            container.innerHTML = '';
+            availableKeys.forEach(key => {
+                const opt = document.createElement('div');
+                opt.className = 'key-option';
+                opt.innerText = key.l;
+                opt.onclick = () => selectKey(key);
+                container.appendChild(opt);
+            });
+            document.getElementById('keyPicker').classList.add('open');
+        }
+
+        function closePicker() {
+            document.getElementById('keyPicker').classList.remove('open');
+        }
+
+        function selectKey(key) {
+            keyMapping[activeKeyIndex] = { label: key.l, type: key.t, value: key.v };
+            localStorage.setItem('mouse-gamer-keys', JSON.stringify(keyMapping));
+            renderGrid();
+            closePicker();
+            vibrate(100);
+            speak(`Asignado ${key.l}`);
+        }
+
+        // Mostrar IP actual
+        ipDisplay.innerText = `IP DETECTADA: ${window.location.hostname}`;
+
+        // Mouse tracking
+        let lastX = 0;
+        let lastY = 0;
+        const sensitivity = 1.5;
+
+        let defaultIP = window.location.hostname;
+        if (!defaultIP || defaultIP === 'localhost' || defaultIP === '') {
+            defaultIP = localStorage.getItem('pc-ip-pro') || '';
+        }
+        
+        if (defaultIP) {
+            ipInput.value = defaultIP;
+            setTimeout(connect, 500);
+        } else {
+            setTimeout(connect, 500);
+        }
+
+        function toggleSettings() {
+            document.getElementById('settingsPanel').classList.toggle('open');
+        }
+
+        function toggleVoice() {
+            voiceEnabled = !voiceEnabled;
+            localStorage.setItem('voice-enabled', voiceEnabled);
+            voiceToggle.classList.toggle('active', voiceEnabled);
+            vibrate(50);
+            if (voiceEnabled) speak('Voz activada');
+        }
+
+        async function runDiagnostics() {
+            const host = ipInput.value.trim() || window.location.host || window.location.hostname;
+            const testUrl = `http://${host.includes(':') ? host : host + ':8080'}/ping`;
+            alert(`Probando HTTP a: ${testUrl}`);
+            try {
+                const res = await fetch(testUrl, { mode: 'no-cors' });
+                alert("✅ HTTP OK: El servidor responde. El problema es el protocolo WebSocket o el Firewall.");
+            } catch (e) {
+                alert(`❌ HTTP FALLÓ: No se pudo llegar al servidor. Verifica IP y Firewall.\nError: ${e.message}`);
+            }
+        }
+
+        function speak(text) {
+            if (!voiceEnabled) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'es-LA';
+            utterance.rate = 1.6;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function showView(view) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`view-${view}`).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        let reconnectAttempts = 0;
+        const maxReconnectDelay = 10000;
+
+        function connect() {
+            if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
+
+            let targetHost = ipInput.value.trim();
+            targetHost = targetHost.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+            if (!targetHost) {
+                targetHost = window.location.host;
+            }
+
+            if (!targetHost.includes(':')) {
+                targetHost += ':8080';
+            }
+
+            localStorage.setItem('pc-ip-pro', targetHost);
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${targetHost}`;
+            
+            document.getElementById('debug-url').innerText = `Intentando: ${wsUrl}`;
+            console.log("Conectando a:", wsUrl);
+            
+            socket = new WebSocket(wsUrl);
+            
+            socket.onopen = () => {
+                console.log("WebSocket Abierto");
+                reconnectAttempts = 0;
+                document.getElementById('debug-url').innerText = `Link Activo: ${wsUrl}`;
+                statusDot.className = 'status-dot connected';
+                statusText.innerText = 'CONECTADO';
+                statusText.style.color = 'var(--neon-blue)';
+                vibrate(100);
+                setTimeout(() => document.querySelector('.header').classList.add('collapsed'), 2000);
+                requestWakeLock();
+            };
+
+            socket.onclose = (e) => {
+                console.log("WebSocket Cerrado", e);
+                statusDot.className = 'status-dot';
+                statusText.innerText = 'DESCONECTADO';
+                statusText.style.color = '#666';
+                
+                const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), maxReconnectDelay);
+                reconnectAttempts++;
+                setTimeout(connect, delay);
+            };
+
+            socket.onerror = (err) => {
+                console.error("WebSocket Error", err);
+                statusText.innerText = 'ERROR DE LINK';
+            };
+
+            socket.onmessage = (e) => {
+                try {
+                    const data = JSON.parse(e.data);
+                    if (data.type === 'pong') {
+                        // Heartbeat recibido
+                    }
+                } catch(err) {}
+            };
+        }
+
+        // Manejo de visibilidad para reconexión inmediata
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                console.log("App visible - Verificando conexión");
+                connect();
+            }
+        });
+
+        window.addEventListener('online', connect);
+
+        // Screen Wake Lock
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    console.log('Wake Lock activo');
+                }
+            } catch (err) {
+                console.log(`Wake Lock Error: ${err.name}, ${err.message}`);
+            }
+        }
+
+        function sendMouseClick(button) {
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: 'mouse_click', button: button }));
+                vibrate(60);
+            }
+        }
+
+        touchpad.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            lastX = touch.clientX;
+            lastY = touch.clientY;
+        });
+
+        let lastSendTime = 0;
+        touchpad.addEventListener('touchmove', (e) => {
+            if (!socket || socket.readyState !== WebSocket.OPEN) return;
+            const touch = e.touches[0];
+            const dx = Math.round((touch.clientX - lastX) * sensitivity);
+            const dy = Math.round((touch.clientY - lastY) * sensitivity);
+            if (dx !== 0 || dy !== 0) {
+                const now = Date.now();
+                if (now - lastSendTime > 16) {
+                    socket.send(JSON.stringify({ type: 'mouse_move', dx: dx, dy: dy }));
+                    lastSendTime = now;
+                }
+                lastX = touch.clientX;
+                lastY = touch.clientY;
+            }
+            e.preventDefault();
+        }, { passive: false });
+
+        setInterval(() => {
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ type: 'ping' }));
+            } else if (!socket || socket.readyState === WebSocket.CLOSED) {
+                connect();
+            }
+        }, 5000);
+
+        function vibrate(ms) {
+            if (navigator.vibrate) navigator.vibrate(ms);
+        }
+
+        function toggleHub(e) {
+            if (e) e.stopPropagation();
+            const options = document.getElementById('hubOptions');
+            const trigger = document.getElementById('hubTrigger');
+            options.classList.toggle('open');
+            trigger.classList.toggle('active');
+            vibrate(30);
+        }
+
+        // Cerrar al hacer click afuera
+        document.addEventListener('click', (e) => {
+            const hub = document.getElementById('actionHub');
+            const options = document.getElementById('hubOptions');
+            const trigger = document.getElementById('hubTrigger');
+            
+            if (hub && options && !hub.contains(e.target) && options.classList.contains('open')) {
+                options.classList.remove('open');
+                trigger.classList.remove('active');
+            }
+        });
+
+        renderGrid();
+    </script>
+</body>
+</html>
