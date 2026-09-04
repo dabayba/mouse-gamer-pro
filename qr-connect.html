@@ -1,0 +1,530 @@
+<!--
+  Project: MouseGamerPRO — QR Connect Tool (PC)
+  Version: 4.2.0
+  Last_Updated: 2026-09-02
+  Author: Antigraviti
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MGP // QR CONNECT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root {
+  --bg:      #EDEBE7;
+  --surface: #FFFFFF;
+  --border:  rgba(0,0,0,0.10);
+  --border2: rgba(0,0,0,0.05);
+  --text:    #0F0F0F;
+  --muted:   #888888;
+  --orange:  #FF5C00;
+  --orange-d:#CC4900;
+  --orange-l:rgba(255,92,0,0.10);
+  --green:   #00C853;
+  --red:     #FF2200;
+  --f-d:     'Barlow Condensed', 'Arial Black', sans-serif;
+  --f-b:     'Inter', 'Segoe UI', sans-serif;
+  --f-m:     'Space Mono', 'Courier New', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%; font-family: var(--f-b);
+  background: var(--bg); color: var(--text);
+  background-image:
+    linear-gradient(var(--border2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border2) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── LAYOUT ── */
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: var(--f-d); font-size: 1.6rem; font-weight: 900;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.logo em { color: var(--orange); font-style: normal; }
+.logo small {
+  font-family: var(--f-m); font-size: .55rem;
+  color: var(--muted); letter-spacing: 3px; display: block;
+  margin-top: -4px;
+}
+
+.header-right {
+  display: flex; align-items: center; gap: 16px;
+}
+#server-url {
+  font-family: var(--f-m); font-size: .7rem; color: var(--muted);
+  letter-spacing: 1px;
+}
+
+/* ── MAIN ── */
+main {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 0;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 48px 32px;
+  align-items: start;
+  gap: 40px;
+}
+
+/* ── LEFT COLUMN ── */
+.left-col { display: flex; flex-direction: column; gap: 32px; }
+
+.headline {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.headline h1 {
+  font-family: var(--f-d); font-size: 5rem; font-weight: 900;
+  line-height: .95; text-transform: uppercase; letter-spacing: 2px;
+}
+.headline h1 em { color: var(--orange); font-style: normal; }
+.headline p {
+  font-size: 1rem; color: var(--muted); line-height: 1.6; max-width: 400px;
+}
+
+/* Status card */
+.status-card {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;
+  position: relative; box-shadow: 4px 4px 0 rgba(0,0,0,0.06);
+}
+.status-card h3 {
+  font-family: var(--f-m); font-size: .6rem; letter-spacing: 4px;
+  color: var(--orange); text-transform: uppercase;
+  border-bottom: 1px solid var(--border); padding-bottom: 10px;
+}
+
+.status-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+}
+.stat-box {
+  background: var(--bg); border: 1px solid var(--border); padding: 14px 16px;
+}
+.stat-box .k { font-family: var(--f-m); font-size: .5rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+.stat-box .v { font-family: var(--f-d); font-size: 1.8rem; font-weight: 900; color: var(--text); margin-top: 4px; line-height: 1; }
+.stat-box .v.orange { color: var(--orange); }
+.stat-box .v.green  { color: var(--green); }
+
+/* Connection indicator */
+.conn-row {
+  display: flex; align-items: center; gap: 10px;
+}
+#conn-dot {
+  width: 10px; height: 10px; background: var(--muted); flex-shrink: 0;
+  transition: background .3s, box-shadow .3s;
+}
+#conn-dot.on  { background: var(--green); box-shadow: 0 0 8px var(--green); }
+#conn-dot.warn{ background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+#conn-txt {
+  font-family: var(--f-m); font-size: .7rem; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted); transition: color .3s;
+}
+#conn-txt.on { color: var(--green); }
+
+/* Steps */
+.steps { display: flex; flex-direction: column; gap: 12px; }
+.step {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 14px 16px;
+}
+.step-num {
+  font-family: var(--f-d); font-size: 1.8rem; font-weight: 900;
+  color: var(--orange); line-height: 1; flex-shrink: 0;
+}
+.step-body { flex: 1; }
+.step-body strong { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 2px; }
+.step-body span   { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+
+/* ── RIGHT COLUMN (QR) ── */
+.right-col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+.qr-container {
+  width: 100%; background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 6px 6px 0 var(--orange);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0; overflow: hidden; position: relative;
+}
+.qr-header {
+  width: 100%; padding: 14px 20px;
+  background: var(--orange); display: flex;
+  align-items: center; justify-content: space-between;
+}
+.qr-header span {
+  font-family: var(--f-d); font-size: 1rem; font-weight: 900;
+  letter-spacing: 3px; text-transform: uppercase; color: #fff;
+}
+.qr-header small {
+  font-family: var(--f-m); font-size: .5rem; color: rgba(255,255,255,.7);
+  letter-spacing: 2px;
+}
+
+.qr-body {
+  padding: 24px; display: flex; flex-direction: column;
+  align-items: center; gap: 16px; width: 100%;
+}
+
+.qr-frame {
+  position: relative; padding: 8px; background: var(--bg);
+  border: 1px solid var(--border);
+}
+/* Corner marks */
+.qr-frame::before, .qr-frame::after,
+.qr-inner::before, .qr-inner::after {
+  content: ''; position: absolute;
+  width: 10px; height: 10px; background: var(--orange);
+}
+.qr-frame::before { top: -1px; left: -1px; }
+.qr-frame::after  { top: -1px; right: -1px; }
+.qr-inner { position: relative; }
+.qr-inner::before { bottom: -1px; left: -1px; }
+.qr-inner::after  { bottom: -1px; right: -1px; }
+
+#qr-img {
+  width: 280px; height: 280px; display: block;
+  image-rendering: pixelated;
+}
+
+.qr-loading {
+  width: 280px; height: 280px; display: flex;
+  align-items: center; justify-content: center;
+  background: var(--bg); border: 1px solid var(--border2);
+  font-family: var(--f-m); font-size: .6rem; letter-spacing: 3px; color: var(--muted);
+}
+
+.url-display {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  padding: 12px 14px; text-align: center;
+  font-family: var(--f-m); font-size: .75rem; color: var(--text);
+  letter-spacing: 1px; word-break: break-all;
+}
+
+.qr-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%;
+}
+.btn-orange {
+  padding: 12px 16px; background: var(--orange); color: #fff;
+  border: none; font-family: var(--f-d); font-weight: 900;
+  font-size: .85rem; letter-spacing: 2px; text-transform: uppercase;
+  cursor: pointer; transition: background .15s, transform .07s;
+}
+.btn-orange:hover  { background: var(--orange-d); }
+.btn-orange:active { transform: translate(2px,2px); }
+.btn-outline {
+  padding: 12px 16px; background: transparent; color: var(--text);
+  border: 1px solid var(--border); font-family: var(--f-d); font-weight: 900;
+  font-size: .85rem; letter-spacing: 2px; text-transform: uppercase;
+  cursor: pointer; box-shadow: 3px 3px 0 rgba(0,0,0,0.07);
+  transition: all .08s;
+}
+.btn-outline:hover  { background: var(--orange-l); border-color: var(--orange); }
+.btn-outline:active { transform: translate(3px,3px); box-shadow: none; }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 14px 32px; display: flex; align-items: center; justify-content: space-between;
+}
+footer span { font-family: var(--f-m); font-size: .55rem; color: var(--muted); letter-spacing: 2px; }
+#refresh-bar {
+  display: flex; align-items: center; gap: 8px;
+}
+#refresh-bar label { font-family: var(--f-m); font-size: .5rem; color: var(--muted); letter-spacing: 1px; }
+#progress {
+  width: 120px; height: 2px; background: var(--border);
+  position: relative; overflow: hidden;
+}
+#progress-fill {
+  position: absolute; left: 0; top: 0; height: 100%;
+  background: var(--orange); width: 0%;
+  transition: width linear;
+}
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 70px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--text); color: var(--bg);
+  padding: 8px 20px; font-family: var(--f-m); font-size: .6rem;
+  letter-spacing: 2px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  z-index: 100;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Pulse animation for new connection */
+@keyframes pulse-border {
+  0%   { box-shadow: 6px 6px 0 var(--orange); }
+  50%  { box-shadow: 6px 6px 0 var(--green), 0 0 20px rgba(0,200,83,.3); }
+  100% { box-shadow: 6px 6px 0 var(--orange); }
+}
+.qr-container.connected { animation: pulse-border 1s ease 3; }
+
+/* Responsive */
+@media (max-width: 700px) {
+  main { grid-template-columns: 1fr; padding: 24px 16px; }
+  .headline h1 { font-size: 3rem; }
+  .status-grid { grid-template-columns: 1fr 1fr; }
+  #qr-img { width: 220px; height: 220px; }
+  .qr-loading { width: 220px; height: 220px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    MGP <em>//</em> QR
+    <small>MOUSE GAMER PRO — HERRAMIENTA DE CONEXIÓN</small>
+  </div>
+  <div class="header-right">
+    <div id="server-url">— : —</div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT -->
+  <div class="left-col">
+
+    <div class="headline">
+      <h1>SCAN <em>&</em><br>PLAY</h1>
+      <p>Escanea el código QR con la cámara de tu celular para conectar el control en segundos. No necesitas instalar nada.</p>
+    </div>
+
+    <div class="status-card">
+      <h3>ESTADO DEL SERVIDOR</h3>
+      <div class="status-grid">
+        <div class="stat-box">
+          <div class="k">CLIENTES</div>
+          <div class="v orange" id="s-clients">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">UPTIME</div>
+          <div class="v" id="s-uptime">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">VERSIÓN</div>
+          <div class="v" id="s-ver">—</div>
+        </div>
+      </div>
+      <div class="conn-row">
+        <div id="conn-dot"></div>
+        <div id="conn-txt">ESPERANDO CONEXIÓN...</div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <strong>Abre la cámara de tu celular</strong>
+          <span>Apunta directamente al código QR de la derecha</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <strong>Toca la notificación que aparece</strong>
+          <span>Tu celular y PC deben estar en el <b>mismo WiFi</b></span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <strong>¡Listo! El control se conecta automáticamente</strong>
+          <span>El indicador se pondrá en naranja al detectar tu dispositivo</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: QR -->
+  <div class="right-col">
+    <div class="qr-container" id="qr-container">
+      <div class="qr-header">
+        <span>QR CODE</span>
+        <small id="qr-ts">GENERANDO...</small>
+      </div>
+      <div class="qr-body">
+        <div class="qr-frame">
+          <div class="qr-inner">
+            <div class="qr-loading" id="qr-loading">CARGANDO QR...</div>
+            <img id="qr-img" src="" alt="QR Code" style="display:none" onload="onQRLoad()" onerror="onQRError()">
+          </div>
+        </div>
+        <div class="url-display" id="url-display">Detectando IP del servidor...</div>
+        <div class="qr-actions">
+          <button class="btn-orange" id="btn-refresh">↺ ACTUALIZAR</button>
+          <button class="btn-outline" id="btn-copy">⎘ COPIAR URL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>MOUSE GAMER PRO v4.2 — ANTIGRAVITI © 2026</span>
+  <div id="refresh-bar">
+    <label>AUTO-REFRESH</label>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <label id="refresh-countdown">10s</label>
+  </div>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//   MGP QR CONNECT — PC TOOL
+// ══════════════════════════════════════════════
+
+const BASE = location.protocol === 'file:' ? 'http://localhost:8080' : `${location.protocol}//${location.host}`;
+let prevClients = 0;
+let refreshTimer, countdownInterval, countdownLeft = 10;
+
+// ── UTILS ─────────────────────────────────────
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function fmtUptime(s) {
+  s = Math.floor(s);
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+  if (h > 0) return `${h}h${m}m`;
+  if (m > 0) return `${m}m${ss}s`;
+  return `${ss}s`;
+}
+
+// ── QR LOAD ───────────────────────────────────
+function loadQR() {
+  const img = document.getElementById('qr-img');
+  const loading = document.getElementById('qr-loading');
+  loading.style.display = 'flex';
+  img.style.display = 'none';
+  img.src = `${BASE}/qr?t=${Date.now()}`;
+  document.getElementById('qr-ts').textContent = new Date().toLocaleTimeString();
+}
+
+function onQRLoad() {
+  document.getElementById('qr-loading').style.display = 'none';
+  document.getElementById('qr-img').style.display = 'block';
+  updateURLDisplay();
+}
+
+function onQRError() {
+  document.getElementById('qr-loading').textContent = '⚠ ERROR — ¿Está corriendo el servidor?';
+  document.getElementById('url-display').textContent = 'No se pudo conectar al servidor en ' + location.host;
+}
+
+function updateURLDisplay() {
+  const el = document.getElementById('url-display');
+  el.textContent = BASE;
+  document.getElementById('server-url').textContent = location.host;
+}
+
+// ── STATUS POLL ───────────────────────────────
+async function pollStatus() {
+  try {
+    const r = await fetch(`${BASE}/status`);
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+
+    document.getElementById('s-clients').textContent = d.clients;
+    document.getElementById('s-uptime').textContent  = fmtUptime(d.uptime);
+    document.getElementById('s-ver').textContent     = d.version || '—';
+
+    const dot = document.getElementById('conn-dot');
+    const txt = document.getElementById('conn-txt');
+
+    if (d.clients > 0) {
+      dot.className = 'on';
+      txt.className = 'on';
+      txt.textContent = `${d.clients} DISPOSITIVO${d.clients > 1 ? 'S' : ''} CONECTADO${d.clients > 1 ? 'S' : ''}`;
+      if (d.clients > prevClients) {
+        // New connection!
+        document.getElementById('qr-container').classList.add('connected');
+        toast('✅ DISPOSITIVO CONECTADO');
+        setTimeout(() => document.getElementById('qr-container').classList.remove('connected'), 3100);
+      }
+    } else {
+      dot.className = 'warn';
+      txt.className = '';
+      txt.textContent = 'ESPERANDO CONEXIÓN...';
+    }
+    prevClients = d.clients;
+
+  } catch {
+    document.getElementById('conn-dot').className = '';
+    document.getElementById('conn-txt').textContent = 'SERVIDOR NO RESPONDE';
+    document.getElementById('conn-txt').className  = '';
+  }
+}
+
+// ── AUTO REFRESH COUNTDOWN ────────────────────
+function startCountdown() {
+  countdownLeft = 10;
+  clearInterval(countdownInterval);
+  const fill = document.getElementById('progress-fill');
+  const label = document.getElementById('refresh-countdown');
+  fill.style.transition = 'none';
+  fill.style.width = '100%';
+
+  setTimeout(() => {
+    fill.style.transition = 'width 10s linear';
+    fill.style.width = '0%';
+  }, 50);
+
+  countdownInterval = setInterval(() => {
+    countdownLeft--;
+    label.textContent = countdownLeft + 's';
+    if (countdownLeft <= 0) {
+      clearInterval(countdownInterval);
+      pollStatus();
+      startCountdown();
+    }
+  }, 1000);
+}
+
+// ── BUTTONS ───────────────────────────────────
+document.getElementById('btn-refresh').addEventListener('click', () => {
+  loadQR(); pollStatus(); startCountdown(); toast('QR ACTUALIZADO');
+});
+
+document.getElementById('btn-copy').addEventListener('click', () => {
+  navigator.clipboard?.writeText(BASE).then(() => toast('URL COPIADA: ' + BASE));
+});
+
+// ── INIT ──────────────────────────────────────
+loadQR();
+pollStatus();
+startCountdown();
+setInterval(pollStatus, 3000);
+</script>
+</body>
+</html>

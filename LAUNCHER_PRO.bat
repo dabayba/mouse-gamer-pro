@@ -1,4 +1,11 @@
 @echo off
+net session >nul 2>&1
+if %errorLevel% neq 0 (
+    echo [!] ERROR: Debes ejecutar este archivo como ADMINISTRADOR para configurar el Firewall.
+    echo [!] Clic derecho -^> Ejecutar como administrador
+    pause
+    exit /b 1
+)
 title ANTIGRAVITI LINK - PRO LAUNCHER
 color 0b
 cd /d "%~dp0"
@@ -14,7 +21,7 @@ if not exist node_modules (
 )
 
 echo [2/2] Abriendo puerto 8080 en el Firewall...
-powershell -Command "if (!(Get-NetFirewallRule -DisplayName 'MouseGamerPRO' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'MouseGamerPRO' -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow } else { Set-NetFirewallRule -DisplayName 'MouseGamerPRO' -Action Allow }"
+powershell -Command "if (!(Get-NetFirewallRule -DisplayName 'MouseGamerPRO' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'MouseGamerPRO' -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow } else { Set-NetFirewallRule -DisplayName 'MouseGamerPRO' -LocalPort 8080 -Action Allow }"
 
 echo.
 echo [OK] El servidor se esta iniciando...

@@ -1,18 +1,15 @@
 {
-  "name": "mouse-gamer",
-  "version": "1.1.0",
-  "description": "Mouse Gamer Virtual PRO - Servidor Standalone",
+  "name": "mouse-gamer-pro",
+  "version": "4.1.0",
+  "description": "Mouse Gamer Virtual PRO - Control tu PC desde el celular",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
-  "keywords": [],
-  "author": "Antigraviti",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
-    "ws": "^8.13.0",
-    "express": "^4.18.2"
-  }
+    "ws": "^8.18.0",
+    "qrcode": "^1.5.3"
+  },
+  "author": "Antigraviti",
+  "license": "MIT"
 }
